@@ -43,42 +43,44 @@ builder.Services.AddScoped<ICourseService, CourseService>();
 builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
 
 var app = builder.Build();
+
+// ======================================================
+// DATABASE + SEED DATA
+// ======================================================
+
 using (var scope = app.Services.CreateScope())
 {
-    var dbContext = scope.ServiceProvider.GetRequiredService<Prn232LmsContext>();
+    var dbContext = scope.ServiceProvider
+        .GetRequiredService<Prn232LmsContext>();
+
     try
     {
-        // Kiểm tra kết nối trước khi tạo
-        if (dbContext.Database.CanConnect())
-        {
-            dbContext.Database.EnsureCreated();
-        }
+        dbContext.Database.EnsureCreated();
+
+        SeedData.Initialize(dbContext);
+
+        Console.WriteLine("Database seeded successfully");
     }
     catch (Exception ex)
     {
-        // Log lỗi ra console thay vì làm chết chương trình
-        Console.WriteLine($"Không thể kết nối DB: {ex.Message}");
+        Console.WriteLine($"Database error: {ex.Message}");
     }
 }
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment() || true) // Always enable swagger for this lab
+// ======================================================
+// HTTP PIPELINE
+// ======================================================
+
+if (app.Environment.IsDevelopment() || true)
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-// CẬP NHẬT TẠI ĐÂY: Comment bỏ dòng này để Docker không tự động ép chuyển hướng HTTPS lỗi
 app.UseHttpsRedirection();
 
 app.UseAuthorization();
 
 app.MapControllers();
-// Chèn đoạn này vào cuối file Program.cs (trước app.Run())
-using (var scope = app.Services.CreateScope())
-{
-    var context = scope.ServiceProvider.GetRequiredService<Prn232LmsContext>();
-    context.Database.EnsureCreated(); // Dòng này sẽ tự động tạo Database tên LmsDb và các bảng bên trong Docker cho bạn nếu nó chưa có
-}
 
 app.Run();
